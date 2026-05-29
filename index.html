@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Veturilo Navigator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-top: #ffffff;
+    --bg-mid: #ffb3b3;
+    --bg-bot: #e8000a;
+    --pill-bg: #ffffff;
+    --pill-shadow: rgba(0,0,0,0.10);
+    --text: #111111;
+    --sub-text: #333333;
+    --icon-color: #888888;
+    --result-bg: #ffffff;
+    --result-text: #111111;
+    --theme-btn-bg: #f0f0f0;
+    --theme-icon: #cc0008;
+    --nav-btn-inactive: #d9d9d9;
+    --nav-btn-active: #e8000a;
+    --placeholder: #aaaaaa;
+  }
+
+  [data-theme="dark"] {
+    --bg-top: #0a0a0a;
+    --bg-mid: #3a0000;
+    --bg-bot: #cc0000;
+    --pill-bg: #1a1a1a;
+    --pill-shadow: rgba(0,0,0,0.4);
+    --text: #ffffff;
+    --sub-text: #dddddd;
+    --icon-color: #888888;
+    --result-bg: #1a1a1a;
+    --result-text: #ffffff;
+    --theme-btn-bg: #222222;
+    --theme-icon: #ff3333;
+    --nav-btn-inactive: #333333;
+    --nav-btn-active: #e8000a;
+    --placeholder: #666666;
+  }
+
+  html, body {
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    font-family: 'Outfit', sans-serif;
+    background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 45%, var(--bg-bot) 100%);
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.4s ease;
+    position: relative;
+  }
+
+  /* Theme toggle */
+  .theme-btn {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--theme-btn-bg);
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+    transition: background 0.3s, transform 0.2s;
+    z-index: 100;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .theme-btn:active { transform: scale(0.92); }
+  .theme-btn svg { width: 22px; height: 22px; }
+
+  /* Search container */
+  .search-wrapper {
+    width: calc(100% - 48px);
+    max-width: 360px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    /* slightly above center */
+    margin-top: -60px;
+  }
+
+  .search-bar {
+    display: flex;
+    align-items: center;
+    background: var(--pill-bg);
+    border-radius: 50px;
+    padding: 6px 6px 6px 18px;
+    box-shadow: 0 4px 24px var(--pill-shadow);
+    gap: 10px;
+    transition: background 0.3s, box-shadow 0.3s;
+  }
+
+  .search-icon {
+    flex-shrink: 0;
+    color: var(--icon-color);
+    transition: color 0.3s;
+  }
+  .search-icon svg { display: block; width: 20px; height: 20px; }
+
+  .search-input {
+    flex: 1;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-family: 'Outfit', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+    caret-color: var(--nav-btn-active);
+    letter-spacing: 0.02em;
+    min-width: 0;
+  }
+  .search-input::placeholder {
+    font-weight: 400;
+    color: var(--placeholder);
+    font-size: 17px;
+  }
+
+  .nav-btn {
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: none;
+    background: var(--nav-btn-inactive);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.25s, transform 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .nav-btn.active { background: var(--nav-btn-active); }
+  .nav-btn:active { transform: scale(0.90); }
+  .nav-btn svg { width: 20px; height: 20px; }
+
+  /* Result pill */
+  .result-pill {
+    background: var(--result-bg);
+    border-radius: 50px;
+    padding: 14px 22px;
+    text-align: center;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--result-text);
+    cursor: pointer;
+    box-shadow: 0 4px 20px var(--pill-shadow);
+    transition: background 0.3s, color 0.3s, transform 0.15s, opacity 0.25s;
+    -webkit-tap-highlight-color: transparent;
+    opacity: 0;
+    transform: translateY(-6px);
+    pointer-events: none;
+    user-select: none;
+  }
+  .result-pill.visible {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+  .result-pill:active { transform: scale(0.97); }
+
+  /* Not found state */
+  .result-pill.not-found {
+    color: #cc0000;
+    font-weight: 500;
+    font-size: 14px;
+  }
+  [data-theme="dark"] .result-pill.not-found { color: #ff6666; }
+
+  /* Loading dots */
+  .loading-dot {
+    display: inline-block;
+    animation: blink 1.2s infinite;
+  }
+  .loading-dot:nth-child(2) { animation-delay: 0.2s; }
+  .loading-dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink {
+    0%, 80%, 100% { opacity: 0.2; }
+    40% { opacity: 1; }
+  }
+
+  /* Remove number input spinners */
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type=number] { -moz-appearance: textfield; }
+
+  /* Subtle background animation */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse 70% 50% at 50% 80%, rgba(255,255,255,0.08) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .search-wrapper { position: relative; z-index: 1; }
+  .theme-btn { z-index: 2; }
+</style>
+</head>
+<body>
+<!-- Theme toggle -->
+<button class="theme-btn" id="themeBtn" aria-label="Toggle theme">
+  <!-- Moon icon (light mode) -->
+  <svg id="iconMoon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z" fill="#cc0008"/>
+  </svg>
+  <!-- Sun icon (dark mode, hidden by default) -->
+  <svg id="iconSun" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:none">
+    <circle cx="12" cy="12" r="4" fill="#ff3333"/>
+    <g stroke="#ff3333" stroke-width="2" stroke-linecap="round">
+      <line x1="12" y1="2" x2="12" y2="4"/>
+      <line x1="12" y1="20" x2="12" y2="22"/>
+      <line x1="2" y1="12" x2="4" y2="12"/>
+      <line x1="20" y1="12" x2="22" y2="12"/>
+      <line x1="4.93" y1="4.93" x2="6.34" y2="6.34"/>
+      <line x1="17.66" y1="17.66" x2="19.07" y2="19.07"/>
+      <line x1="4.93" y1="19.07" x2="6.34" y2="17.66"/>
+      <line x1="17.66" y1="6.34" x2="19.07" y2="4.93"/>
+    </g>
+  </svg>
+</button>
+
+<div class="search-wrapper">
+  <div class="search-bar">
+    <span class="search-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="7"/>
+        <line x1="16.5" y1="16.5" x2="22" y2="22"/>
+      </svg>
+    </span>
+    <input
+      class="search-input"
+      id="searchInput"
+      type="number"
+      inputmode="numeric"
+      maxlength="4"
+      placeholder="Nr stacji..."
+      autocomplete="off"
+    />
+    <button class="nav-btn" id="navBtn" aria-label="Navigate">
+      <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z" fill="white"/>
+      </svg>
+    </button>
+  </div>
+  <div class="result-pill" id="resultPill"></div>
+</div>
+
+<script>
+  // --- Theme ---
+  const themeBtn = document.getElementById('themeBtn');
+  const iconMoon = document.getElementById('iconMoon');
+  const iconSun  = document.getElementById('iconSun');
+  let isDark = false;
+
+  themeBtn.addEventListener('click', () => {
+    isDark = !isDark;
+    document.body.setAttribute('data-theme', isDark ? 'dark' : '');
+    iconMoon.style.display = isDark ? 'none' : 'block';
+    iconSun.style.display  = isDark ? 'block' : 'none';
+  });
+
+  // --- Station data ---
+  let stations = []; // { number, name, lat, lng }
+  let loadError = false;
+
+  function loadStations() {
+    // 345 Warsaw Veturilo stations — embedded from nextbike API (city 812), May 2026
+    const raw = [{"n":"6419","name":"Koneser","lat":52.25602,"lng":21.046219},{"n":"6413","name":"Nestle House","lat":52.183992,"lng":21.00984},{"n":"9402","name":"UKSW","lat":52.296226,"lng":20.958327},{"n":"9403","name":"Metro Młociny","lat":52.290974,"lng":20.929556},{"n":"9404","name":"Marymoncka - Dewajtis","lat":52.290173,"lng":20.95037},{"n":"9405","name":"Metro Wawrzyszew","lat":52.285914,"lng":20.940561},{"n":"9406","name":"Redutowa - Pustola","lat":52.233682,"lng":20.940959},{"n":"9407","name":"Metro Stare Bielany","lat":52.281627,"lng":20.949887},{"n":"9409","name":"Bielany-Ratusz","lat":52.276838,"lng":20.948216},{"n":"9410","name":"Metro Słodowiec","lat":52.276157,"lng":20.961667},{"n":"9411","name":"OSiR Żoliborz","lat":52.277729,"lng":20.985734},{"n":"9412","name":"al. Komandosów","lat":52.253001,"lng":21.168017},{"n":"9413","name":"al. Reymonta - Conrada","lat":52.270941,"lng":20.932627},{"n":"9414","name":"Broniewskiego - Perzyńskiego","lat":52.270634,"lng":20.950477},{"n":"9415","name":"Metro Marymont","lat":52.27142,"lng":20.97271},{"n":"9416","name":"Metro Plac Wilsona","lat":52.269299,"lng":20.98346},{"n":"9417","name":"Broniewskiego - Włościańska","lat":52.266786,"lng":20.963697},{"n":"9418","name":"Broniewskiego - Krasińskiego","lat":52.264398,"lng":20.972318},{"n":"9419","name":"Wybrzeże Gdyńskie - KS Spójnia","lat":52.267875,"lng":21.002067},{"n":"9420","name":"Plac Grunwaldzki","lat":52.262405,"lng":20.980255},{"n":"9421","name":"Rondo Śmigielskiego","lat":52.247163,"lng":21.189258},{"n":"9422","name":"Plac Inwalidów ","lat":52.263922,"lng":20.989578},{"n":"9423","name":"Pętla Stare Bemowo","lat":52.258245,"lng":20.898614},{"n":"9424","name":"Pętla Nowe Bemowo","lat":52.261003,"lng":20.923905},{"n":"9425","name":"Obrońców Tobruku - Pieniążka","lat":52.25759,"lng":20.932337},{"n":"9426","name":"Powązkowska - Krasińskiego","lat":52.259323,"lng":20.960551},{"n":"9427","name":"Powązkowska - Plac Niemena","lat":52.256315,"lng":20.968231},{"n":"9428","name":"Przasnyska - Rydygiera","lat":52.258593,"lng":20.971005},{"n":"9429","name":"Powązkowska - Burakowska","lat":52.253594,"lng":20.979874},{"n":"9430","name":"Metro Dworzec Gdański","lat":52.257602,"lng":20.994498},{"n":"9431","name":"Powstańców Śląskich - Radiowa","lat":52.252626,"lng":20.913638},{"n":"9432","name":"Obozowa - Ciołka","lat":52.246595,"lng":20.942922},{"n":"9433","name":"al. Prymasa Tysiąclecia - Kasprzaka","lat":52.227451,"lng":20.956839},{"n":"9434","name":"Obozowa - Radziwie","lat":52.246037,"lng":20.962463},{"n":"9435","name":"al. Jana Pawła II - Stawki","lat":52.251471,"lng":20.985705},{"n":"9436","name":"Stawki - Dubois","lat":52.253153,"lng":20.991552},{"n":"9437","name":"Andersa - Muranowska","lat":52.25416,"lng":20.998085},{"n":"9438","name":"Sanguszki - Wybrzeże Gdańskie","lat":52.255877,"lng":21.009982},{"n":"9439","name":"Bysławska","lat":52.159742,"lng":21.205322},{"n":"9440","name":"Okopowa - Anielewicza","lat":52.244114,"lng":20.977868},{"n":"9441","name":"Smocza - Miła","lat":52.248553,"lng":20.983458},{"n":"9442","name":"Smocza - Anielewicza","lat":52.246149,"lng":20.985462},{"n":"9443","name":"al. Jana Pawła II - Anielewicza","lat":52.247017,"lng":20.989516},{"n":"9444","name":"Anielewicza - Zamenhofa","lat":52.249052,"lng":20.994892},{"n":"9445","name":"Centrum Zdrowia Dziecka","lat":52.207438,"lng":21.191126},{"n":"9446","name":"Bonifraterska - Franciszkańska","lat":52.251549,"lng":21.002749},{"n":"9447","name":"Plac Krasińskich","lat":52.248862,"lng":21.005578},{"n":"9448","name":"Kościelna - Piesza","lat":52.254116,"lng":21.009353},{"n":"9449","name":"Bora-Komorowskiego - Fieldorfa 'Nila'","lat":52.22533,"lng":21.09229},{"n":"9450","name":"Metro Bemowo","lat":52.239503,"lng":20.913805},{"n":"9451","name":"Metro Księcia Janusza","lat":52.239541,"lng":20.942309},{"n":"9452","name":"Czerwonych Beretów - Frontowa","lat":52.262273,"lng":21.177609},{"n":"9453","name":"Leszno - Młynarska","lat":52.236881,"lng":20.972332},{"n":"9454","name":"Dzielna - Bellottiego","lat":52.242888,"lng":20.980379},{"n":"9455","name":"Wolność - Bellottiego","lat":52.24108,"lng":20.98316},{"n":"9456","name":"Smocza - Nowolipki","lat":52.243545,"lng":20.987351},{"n":"9457","name":"al. Jana Pawła II - Nowolipki","lat":52.244577,"lng":20.99177},{"n":"9458","name":"Powstańców Śląskich - Człuchowska","lat":52.22868,"lng":20.91509},{"n":"9459","name":"Jana Olbrachta - Antka Rozpylacza","lat":52.234223,"lng":20.934782},{"n":"9460","name":"Okopowa - Leszno","lat":52.238349,"lng":20.978226},{"n":"9461","name":"al. Jana Pawła II - al. Solidarności","lat":52.242178,"lng":20.993004},{"n":"9462","name":"Dworzec Zachodni","lat":52.217954,"lng":20.966967},{"n":"9463","name":"Andersa - Długa","lat":52.244973,"lng":21.001274},{"n":"9464","name":"Pl. Bankowy - Ratusz","lat":52.243175,"lng":21.00177},{"n":"9465","name":"Senatorska - Bielańska","lat":52.243571,"lng":21.006692},{"n":"9466","name":"Pętla Podskarbińska","lat":52.254189,"lng":21.073601},{"n":"9467","name":"Miodowa","lat":52.246541,"lng":21.011265},{"n":"9468","name":"Krakowskie Przedmieście - Trębacka","lat":52.243578,"lng":21.01409},{"n":"9469","name":"Mariensztat","lat":52.246561,"lng":21.017476},{"n":"9470","name":"Powstańców Śląskich - Połczyńska","lat":52.220591,"lng":20.917589},{"n":"9471","name":"Jana Kazimierza - Gizów","lat":52.224946,"lng":20.945553},{"n":"9472","name":"Gościniec","lat":52.222881,"lng":21.223207},{"n":"9473","name":"al. Prymasa Tysiąclecia - Górczewska","lat":52.237662,"lng":20.955493},{"n":"9474","name":"Wolska - Płocka","lat":52.233341,"lng":20.965197},{"n":"9475","name":"Kasprzaka - Skierniewicka","lat":52.228522,"lng":20.969639},{"n":"9476","name":"Kasprzaka - Karolkowa","lat":52.22898,"lng":20.97843},{"n":"9477","name":"Muzeum Powstania Warszawskiego","lat":52.233427,"lng":20.981703},{"n":"9478","name":"Metro Rondo Daszyńskiego","lat":52.229707,"lng":20.983223},{"n":"9479","name":"Górczewska - Płocka","lat":52.23734,"lng":20.965578},{"n":"9480","name":"Żelazna - Chłodna","lat":52.237314,"lng":20.988849},{"n":"9481","name":"Żelazna - Prosta","lat":52.232386,"lng":20.992293},{"n":"9482","name":"al. Jana Pawła II - Plac Mirowski","lat":52.238024,"lng":20.995973},{"n":"9483","name":"al. Jana Pawła II - Grzybowska","lat":52.235706,"lng":20.996703},{"n":"9484","name":"Rondo ONZ","lat":52.232628,"lng":20.997123},{"n":"9485","name":"Ptasia - Zimna","lat":52.239571,"lng":21.000301},{"n":"9486","name":"Emilii Plater - Świętokrzyska","lat":52.23373,"lng":21.002811},{"n":"9487","name":"Plac Grzybowski","lat":52.235858,"lng":21.003731},{"n":"9488","name":"Marszałkowska - Królewska","lat":52.238549,"lng":21.006889},{"n":"9489","name":"Wolska - Hubalczyków ","lat":52.223197,"lng":20.929879},{"n":"9491","name":"Plac Małachowskiego","lat":52.239662,"lng":21.011951},{"n":"9492","name":"Plac Powstańców Warszawy","lat":52.235973,"lng":21.012539},{"n":"9494","name":"Metro Nowy Świat - Uniwersytet","lat":52.236884,"lng":21.017543},{"n":"9495","name":"Oboźna - Kopernika","lat":52.23829,"lng":21.018423},{"n":"9496","name":"Lipowa - Dobra","lat":52.241841,"lng":21.024114},{"n":"9497","name":"Centrum Nauki Kopernik","lat":52.241266,"lng":21.028187},{"n":"9498","name":"Sobieskiego - Nałęczowska","lat":52.175294,"lng":21.063173},{"n":"9499","name":"Żelazna - Sienna","lat":52.22983,"lng":20.993996},{"n":"9500","name":"al. Jana Pawła II - Złota","lat":52.230194,"lng":20.999486},{"n":"9501","name":"Emilii Plater - Złota","lat":52.230978,"lng":21.003676},{"n":"9503","name":"Matejki - Wiejska","lat":52.22492,"lng":21.026885},{"n":"9504","name":"al. Jerozolimskie - Krucza","lat":52.231056,"lng":21.016738},{"n":"9505","name":"Marymoncka - Przy Agorze","lat":52.295106,"lng":20.944576},{"n":"9506","name":"Marywilska - P&R Żerań","lat":52.315244,"lng":21.000138},{"n":"9507","name":"Topiel - Tamka","lat":52.237594,"lng":21.025689},{"n":"9508","name":"Metro Bródno","lat":52.293889,"lng":21.027245},{"n":"9509","name":"al. Jerozolimskie - Niemcewicza","lat":52.22206,"lng":20.979201},{"n":"9510","name":"Ochota-Ratusz","lat":52.222216,"lng":20.986629},{"n":"9511","name":"Plac Zawiszy","lat":52.225335,"lng":20.989825},{"n":"9512","name":"al. Jerozolimskie - Lindleya","lat":52.22622,"lng":20.996172},{"n":"9513","name":"Lindleya - szpital","lat":52.224054,"lng":20.997567},{"n":"9514","name":"Park Kultury w Powsinie","lat":52.11625,"lng":21.087655},{"n":"9515","name":"Metro Dworzec Wileński - Targowa","lat":52.254419,"lng":21.035632},{"n":"9516","name":"Belwederska - Gagarina","lat":52.207179,"lng":21.031355},{"n":"9517","name":"Emilii Plater - al. Jerozolimskie","lat":52.229046,"lng":21.005454},{"n":"9518","name":"Emilii Plater - Wspólna","lat":52.225892,"lng":21.006761},{"n":"9519","name":"Metro Centrum","lat":52.229939,"lng":21.010973},{"n":"9520","name":"Marszałkowska - Al. Jerozolimskie","lat":52.229286,"lng":21.011579},{"n":"9521","name":"Metro Kondratowicza ","lat":52.291748,"lng":21.048282},{"n":"9522","name":"Marszałkowska - Hoża","lat":52.226288,"lng":21.013571},{"n":"9523","name":"Krucza - Wspólna","lat":52.228266,"lng":21.017897},{"n":"9524","name":"Rondo de Gaulle'a","lat":52.23144,"lng":21.021304},{"n":"9525","name":"Plac Trzech Krzyży","lat":52.227849,"lng":21.023508},{"n":"9526","name":"Smolna - PKP Powiśle","lat":52.23324,"lng":21.026118},{"n":"9527","name":"Kruczkowskiego – PKP Powiśle","lat":52.233971,"lng":21.029991},{"n":"9528","name":"Czerniakowska- Szwoleżerów","lat":52.215851,"lng":21.046341},{"n":"9529","name":"Książęca - Rozbrat","lat":52.230087,"lng":21.030236},{"n":"9530","name":"Szczęśliwicka - APS","lat":52.217218,"lng":20.971361},{"n":"9531","name":"Kopińska - Białobrzeska","lat":52.217863,"lng":20.977596},{"n":"9532","name":"Plac Narutowicza","lat":52.217915,"lng":20.982816},{"n":"9533","name":"Raszyńska - Wawelska","lat":52.216641,"lng":20.987948},{"n":"9534","name":"Metro Ulrychów","lat":52.240163,"lng":20.931161},{"n":"9535","name":"al. Niepodległości - Nowowiejska","lat":52.220676,"lng":21.004555},{"n":"9536","name":"al. Armii Ludowej - al. Niepodległości","lat":52.216751,"lng":21.004732},{"n":"9537","name":"Noakowskiego - Koszykowa","lat":52.222683,"lng":21.00811},{"n":"9538","name":"Plac Politechniki","lat":52.219916,"lng":21.011682},{"n":"9539","name":"Poznańska - Zespół Szkół Gastronomicznych","lat":52.223582,"lng":21.012871},{"n":"9540","name":"Rondo Jazdy Polskiej","lat":52.217486,"lng":21.014295},{"n":"9541","name":"Metro Zacisze","lat":52.283476,"lng":21.062266},{"n":"9542","name":"Plac Zbawiciela","lat":52.220223,"lng":21.0179},{"n":"9543","name":"Plac Konstytucji","lat":52.222943,"lng":21.015821},{"n":"9544","name":"Mokotowska - Piękna","lat":52.223815,"lng":21.020786},{"n":"9545","name":"Plac Na Rozdrożu","lat":52.219962,"lng":21.02583},{"n":"9546","name":"Orlich Gniazd","lat":52.248845,"lng":20.920259},{"n":"9547","name":"Myśliwiecka - Rozbrat","lat":52.222113,"lng":21.034387},{"n":"9548","name":"Port Czerniakowski","lat":52.227685,"lng":21.044317},{"n":"9549","name":"Grójecka - Bitwy Warszawskiej 1920 roku","lat":52.212891,"lng":20.977878},{"n":"9550","name":"Dw. Wschodni – Lubelska","lat":52.25061,"lng":21.05336},{"n":"9551","name":"Stefana Banacha - UW","lat":52.210772,"lng":20.984756},{"n":"9552","name":"Biblioteka Narodowa","lat":52.212671,"lng":21.003437},{"n":"9553","name":"Marszałkowska - Litewska","lat":52.21691,"lng":21.01997},{"n":"9554","name":"Pętla Szczęśliwice","lat":52.208386,"lng":20.96311},{"n":"9555","name":"Dickensa - Geodetów","lat":52.206101,"lng":20.97033},{"n":"9556","name":"Żwirki i Wigury - Księcia Trojdena","lat":52.205197,"lng":20.985098},{"n":"9557","name":"Rakowiecka - Św. A. Boboli","lat":52.205545,"lng":20.998805},{"n":"9558","name":"al. Niepodległości - Batorego","lat":52.210833,"lng":21.007851},{"n":"9559","name":"Plac Unii Lubelskiej","lat":52.213238,"lng":21.021057},{"n":"9560","name":"Grójecka - PKP Rakowiec","lat":52.198639,"lng":20.965252},{"n":"9561","name":"Sanocka - Pruszkowska","lat":52.201765,"lng":20.98209},{"n":"9562","name":"Żwirki i Wigury - Racławicka","lat":52.198137,"lng":20.983372},{"n":"9563","name":"Wołoska - Kulskiego","lat":52.20177,"lng":20.99969},{"n":"9564","name":"Madalińskiego - Kazimierzowska","lat":52.204264,"lng":21.014428},{"n":"9565","name":"Puławska - Dworkowa","lat":52.205518,"lng":21.023103},{"n":"9566","name":"OSiR Wawer","lat":52.219474,"lng":21.162114},{"n":"9567","name":"Czerniakowska - Gagarina","lat":52.207728,"lng":21.047833},{"n":"9568","name":"Etiudy Rewolucyjnej - Miączyńska","lat":52.193813,"lng":20.991443},{"n":"9570","name":"Metro Racławicka","lat":52.199416,"lng":21.012138},{"n":"9571","name":"Puławska - Dolna","lat":52.199505,"lng":21.024098},{"n":"9572","name":"Sobieskiego - Chełmska","lat":52.201936,"lng":21.036893},{"n":"9573","name":"Czerniakowska - ZUS","lat":52.199845,"lng":21.05095},{"n":"9574","name":"PKP Ursus - Niedźwiadek","lat":52.191624,"lng":20.869008},{"n":"9575","name":"PKP Ursus","lat":52.196047,"lng":20.884935},{"n":"9576","name":"Sosnkowskiego - OSiR Ursus","lat":52.186994,"lng":20.890648},{"n":"9577","name":"Pętla Sadyba","lat":52.18155,"lng":21.068532},{"n":"9578","name":"Skoroszewska - Prystora","lat":52.190638,"lng":20.899944},{"n":"9579","name":"Książąt Mazowieckich - Heroldów","lat":52.302867,"lng":20.929504},{"n":"9580","name":"PKP Włochy","lat":52.205644,"lng":20.915914},{"n":"9581","name":"al. Jerozolimskie - Popularna","lat":52.20115,"lng":20.935342},{"n":"9582","name":"Włochy - Ratusz","lat":52.192471,"lng":20.959666},{"n":"9583","name":"Pętla Witolin","lat":52.236522,"lng":21.113097},{"n":"9584","name":"Metro Wierzbno","lat":52.188957,"lng":21.017447},{"n":"9585","name":"Puławska - Idzikowskiego","lat":52.18648,"lng":21.02538},{"n":"9586","name":"Sobieskiego - Mangalia","lat":52.188224,"lng":21.049931},{"n":"9588","name":"Wołoska - Woronicza ","lat":52.18937,"lng":21.00247},{"n":"9589","name":"Metro Wilanowska - Dworzec Południowy","lat":52.18082,"lng":21.023577},{"n":"9590","name":"Pętla Stegny","lat":52.1779,"lng":21.0487},{"n":"9591","name":"PKP Rembertów - Cyrulików","lat":52.257579,"lng":21.157396},{"n":"9592","name":"Pętla Bokserska","lat":52.170182,"lng":20.99584},{"n":"9593","name":"Rzymowskiego – Gotarda","lat":52.17105,"lng":21.005914},{"n":"9594","name":"al. Lotników - Modzelewskiego","lat":52.174435,"lng":21.012881},{"n":"9595","name":"Metro Służew","lat":52.173313,"lng":21.025731},{"n":"9596","name":"PKP Rembertów - Marsa","lat":52.256711,"lng":21.15805},{"n":"9597","name":"Branickiego - Rzeczypospolitej","lat":52.156896,"lng":21.076109},{"n":"9598","name":"al. Wilanowska - Przyczółkowa","lat":52.165588,"lng":21.083933},{"n":"9599","name":"Vogla - Syta","lat":52.16479,"lng":21.10925},{"n":"9600","name":"al. Rzeczypospolitej - Klimczaka","lat":52.160626,"lng":21.072325},{"n":"9601","name":"PKP Ursus Północny ","lat":52.206211,"lng":20.887875},{"n":"9602","name":"Przyczółkowa - Branickiego","lat":52.159374,"lng":21.086449},{"n":"9603","name":"Kochanowskiego - Galla Anonima","lat":52.269484,"lng":20.942087},{"n":"9604","name":"Metro Ursynów","lat":52.162258,"lng":21.028076},{"n":"9605","name":"Jastrzębowskiego - SGGW","lat":52.162401,"lng":21.038381},{"n":"9606","name":"PKP Wawer","lat":52.223045,"lng":21.149132},{"n":"9607","name":"Metro Stokłosy","lat":52.156867,"lng":21.03384},{"n":"9608","name":"Rosoła - Ciszewskiego - SGGW","lat":52.157289,"lng":21.044008},{"n":"9609","name":"Puławska - Pileckiego","lat":52.152355,"lng":21.018825},{"n":"9610","name":"Ciszewskiego - Pileckiego","lat":52.149506,"lng":21.033253},{"n":"9611","name":"PKP Wesoła","lat":52.253523,"lng":21.224155},{"n":"9612","name":"Metro Imielin","lat":52.149311,"lng":21.045336},{"n":"9613","name":"Rosoła - Wesoła","lat":52.152233,"lng":21.056392},{"n":"9614","name":"Pileckiego - Alternatywy","lat":52.14272,"lng":21.038362},{"n":"9615","name":"Dereniowa - Płaskowickiej","lat":52.142735,"lng":21.044813},{"n":"9616","name":"Stryjeńskich - Belgradzka","lat":52.137604,"lng":21.050553},{"n":"9617","name":"Metro Natolin","lat":52.140391,"lng":21.056819},{"n":"9618","name":"Belgradzka - Rosoła","lat":52.142018,"lng":21.066076},{"n":"9619","name":"Stryjeńskich - Wąwozowa","lat":52.131433,"lng":21.056156},{"n":"9620","name":"Ordonówny - Światowida","lat":52.332605,"lng":20.94184},{"n":"9621","name":"Metro Kabaty","lat":52.131093,"lng":21.06548},{"n":"9622","name":"Wąwozowa - Rosoła","lat":52.133207,"lng":21.074828},{"n":"9623","name":"Skarbka z Gór - Berensona","lat":52.324196,"lng":21.056547},{"n":"9624","name":"Lazurowa - Sternicza","lat":52.220789,"lng":20.897887},{"n":"9625","name":"Światowida - Mehoffera","lat":52.322698,"lng":20.944811},{"n":"9626","name":"Grupy AK Krybar","lat":52.208763,"lng":21.066342},{"n":"9627","name":"Białołęka - Ratusz","lat":52.321127,"lng":20.971296},{"n":"9628","name":"Myśliborska - al. Kuklińskiego","lat":52.313298,"lng":20.965532},{"n":"9629","name":"Modlińska - Żerańska","lat":52.303198,"lng":20.989167},{"n":"9630","name":"Świderska - Świętosławskiego","lat":52.316765,"lng":20.95171},{"n":"9631","name":"Pętla Bródno - Podgrodzie","lat":52.300027,"lng":21.042527},{"n":"9632","name":"Plac Hallera - Dąbrowszczaków","lat":52.261381,"lng":21.030544},{"n":"9633","name":"Kaliskiego - Kocjana ","lat":52.249465,"lng":20.897757},{"n":"9634","name":"Kondratowicza - Chodecka","lat":52.292359,"lng":21.040962},{"n":"9635","name":"Kondratowicza - Przy Grodzisku","lat":52.292425,"lng":21.056741},{"n":"9636","name":"Wysockiego - Poborzańska","lat":52.287807,"lng":21.021383},{"n":"9637","name":"Rembielińska - Wyszogrodzka","lat":52.288592,"lng":21.031009},{"n":"9638","name":"Radzymińska - Łodygowa","lat":52.286662,"lng":21.07535},{"n":"9639","name":"Wysockiego - Matki Teresy z Kalkuty","lat":52.281231,"lng":21.025853},{"n":"9640","name":"Rondo Bułhaka","lat":52.246276,"lng":21.223424},{"n":"9641","name":"Metro Trocka","lat":52.275799,"lng":21.056083},{"n":"9643","name":"Św. Wincentego – Kołowa","lat":52.273679,"lng":21.043095},{"n":"9644","name":"Metro Targówek Mieszkaniowy ","lat":52.269795,"lng":21.051284},{"n":"9645","name":"Radzymińska - Trocka","lat":52.272602,"lng":21.06321},{"n":"9646","name":"Bukowiecka - Zamkowa","lat":52.27347,"lng":21.07698},{"n":"9647","name":"Radzymińska - Piotra Skargi","lat":52.266889,"lng":21.058568},{"n":"9648","name":"Wybrzeże Helskie - ZOO","lat":52.261437,"lng":21.015574},{"n":"9649","name":"Rondo Starzyńskiego","lat":52.263182,"lng":21.021278},{"n":"9650","name":"Darwina - Nusbauma-Hilarowicza","lat":52.26421,"lng":21.02618},{"n":"9651","name":"Namysłowska - Darwina","lat":52.265499,"lng":21.031197},{"n":"9652","name":"Rondo Żaba","lat":52.269041,"lng":21.037949},{"n":"9653","name":"Jagiellońska - Plac Hallera","lat":52.259066,"lng":21.026144},{"n":"9656","name":"Ratuszowa - ZOO","lat":52.253851,"lng":21.02328},{"n":"9657","name":"Jagiellońska - Ratuszowa","lat":52.256355,"lng":21.029538},{"n":"9658","name":"11 Listopada - Ratuszowa","lat":52.261449,"lng":21.037614},{"n":"9659","name":"Park Kępa Potocka","lat":52.28794,"lng":20.978694},{"n":"9660","name":"11 listopada - Inżynierska","lat":52.258547,"lng":21.035176},{"n":"9661","name":"Ostrobramska - Motorowa","lat":52.235377,"lng":21.080967},{"n":"9662","name":"Floriańska - Park Praski","lat":52.252425,"lng":21.030388},{"n":"9663","name":"Rondo Fieldorfa","lat":52.264811,"lng":21.169537},{"n":"9664","name":"Wileńska - Rzeszotarskiej","lat":52.257958,"lng":21.03998},{"n":"9665","name":"al. Prymasa Tysiąclecia - Obozowa","lat":52.247585,"lng":20.9568},{"n":"9666","name":"Jagiellońska - Okrzei","lat":52.251577,"lng":21.035361},{"n":"9667","name":"Sierakowskiego - Kłopotowskiego","lat":52.250633,"lng":21.031117},{"n":"9668","name":"Targowa - Ząbkowska","lat":52.252088,"lng":21.038137},{"n":"9669","name":"Rondo Mościckiego","lat":52.23393,"lng":21.126986},{"n":"9670","name":"Radzymińska - Wiosenna","lat":52.255882,"lng":21.049793},{"n":"9671","name":"Radzymińska - Łomżyńska","lat":52.259519,"lng":21.052616},{"n":"9672","name":"Pętla Kawęczyńska - Bazylika","lat":52.258351,"lng":21.058534},{"n":"9673","name":"Targowa - Kijowska","lat":52.249865,"lng":21.042911},{"n":"9674","name":"Dworzec Wschodni - Kijowska","lat":52.252745,"lng":21.051033},{"n":"9675","name":"Metro Stadion Narodowy","lat":52.247314,"lng":21.042731},{"n":"9676","name":"al. Zieleniecka - Teatr Powszechny","lat":52.247231,"lng":21.047646},{"n":"9677","name":"Grochowska - Mińska","lat":52.247136,"lng":21.056658},{"n":"9678","name":"Praga-Południe-Ratusz","lat":52.2464,"lng":21.06868},{"n":"9679","name":"Dwernickiego - Siennicka","lat":52.2504,"lng":21.077598},{"n":"9680","name":"Stalowa - Czynszowa","lat":52.260532,"lng":21.04172},{"n":"9681","name":"Wybrzeże Szczecińskie - Stadion Narodowy","lat":52.237208,"lng":21.043758},{"n":"9682","name":"Rondo Waszyngtona - Stadion Narodowy","lat":52.238733,"lng":21.050845},{"n":"9683","name":"Waszyngtona - Kinowa","lat":52.242281,"lng":21.07116},{"n":"9684","name":"Rondo Wiatraczna","lat":52.244564,"lng":21.083806},{"n":"9685","name":"Francuska - Walecznych","lat":52.234745,"lng":21.053651},{"n":"9686","name":"Międzynarodowa - Walecznych","lat":52.236598,"lng":21.064774},{"n":"9687","name":"Plac Szembeka","lat":52.242685,"lng":21.102494},{"n":"9688","name":"Pętla Gocławek","lat":52.237559,"lng":21.120087},{"n":"9689","name":"Brukselska - PROM","lat":52.22585,"lng":21.060062},{"n":"9690","name":"Metro Szwedzka","lat":52.263298,"lng":21.046161},{"n":"9691","name":"Stanów Zjednoczonych - Międzynarodowa","lat":52.230115,"lng":21.067961},{"n":"9692","name":"Ostrobramska - Zamieniecka","lat":52.23483,"lng":21.09975},{"n":"9693","name":"Afrykańska - Egipska","lat":52.225197,"lng":21.071289},{"n":"9694","name":"Bora-Komorowskiego - Umińskiego","lat":52.223495,"lng":21.10133},{"n":"9695","name":"Fieldorfa - Bukowskiego","lat":52.229435,"lng":21.094524},{"n":"9696","name":"Rechniewskiego - Nowaka-Jeziorańskiego","lat":52.22974,"lng":21.10624},{"n":"9697","name":"Meissnera - Fieldorfa","lat":52.222228,"lng":21.09076},{"n":"9493","name":"Krakowskie Przedmieście - Traugutta","lat":52.239374,"lng":21.016657},{"n":"6401","name":"Arkadia","lat":52.25574,"lng":20.984343},{"n":"6404","name":"Blue City","lat":52.213254,"lng":20.954946},{"n":"6407","name":"Eurocentrum","lat":52.220709,"lng":20.972267},{"n":"6409","name":"Westfield Mokotów ","lat":52.178689,"lng":21.002814},{"n":"6420","name":"The Park Warsaw","lat":52.189299,"lng":20.945091},{"n":"6423","name":"Warsaw Spire","lat":52.232538,"lng":20.983233},{"n":"6424","name":"Wola Park","lat":52.2414,"lng":20.929192},{"n":"9698","name":"Szaserów – Garwolińska","lat":52.249684,"lng":21.092105},{"n":"9701","name":"Wolska - Redutowa","lat":52.226543,"lng":20.941158},{"n":"9702","name":"Żwirki i Wigury - Woronicza","lat":52.194579,"lng":20.982139},{"n":"9699","name":"Marymoncka - Podleśna","lat":52.281039,"lng":20.958925},{"n":"6426","name":"Factory Annopol","lat":52.298441,"lng":21.024163},{"n":"9569","name":"Bulwar - most Śląsko - Dąbrowski","lat":52.247972,"lng":21.019663},{"n":"9700","name":"Metro Centrum Nauki Kopernik","lat":52.239358,"lng":21.031136},{"n":"9401","name":"Wołoska - Odyńca","lat":52.195747,"lng":21.002554},{"n":"6441","name":"Platan Park","lat":52.1544,"lng":21.0064},{"n":"6444","name":"Marynarska 12","lat":52.181168,"lng":20.992578},{"n":"6446","name":"Procter & Gamble","lat":52.260904,"lng":21.072881},{"n":"6445","name":"PRAGA 306/PZO","lat":52.247246,"lng":21.062545},{"n":"6448","name":"Signum Work Station","lat":52.183037,"lng":20.991542},{"n":"6450","name":"Park Rozwoju","lat":52.186191,"lng":20.988205},{"n":"6429","name":"Uniwersytet - SWPS ","lat":52.247531,"lng":21.066431},{"n":"9642","name":"Powstańców Śląskich - Wrocławska","lat":52.257631,"lng":20.91931},{"n":"9587","name":"PKP Międzylesie","lat":52.205017,"lng":21.168801},{"n":"9408","name":"Wólczyńska - Conrada","lat":52.281063,"lng":20.923405},{"n":"6453","name":"Miasteczko Orange","lat":52.208525,"lng":20.946525},{"n":"6454","name":"Warsaw UNIT","lat":52.229887,"lng":20.98569},{"n":"9502","name":"Korkowa","lat":52.23828,"lng":21.147235},{"n":"9703","name":"Paderewskiego - Czwartaków","lat":52.271148,"lng":21.149855},{"n":"9704","name":"Dolina Służewiecka - Nowoursynowska","lat":52.17034,"lng":21.041258},{"n":"9705","name":"Kłobucka – Jurajska","lat":52.1637,"lng":20.992412},{"n":"9706","name":"Puławska - Kajakowa","lat":52.129592,"lng":21.018367},{"n":"9707","name":"Kleszczowa – Krańcowa","lat":52.196958,"lng":20.923586},{"n":"9708","name":"Chrościckiego – al. 4 Czerwca 1989 r.","lat":52.209302,"lng":20.893987},{"n":"9709","name":"1 Sierpnia – DK Włochy","lat":52.194609,"lng":20.967765},{"n":"9710","name":"Włodarzewska - Maszynowa","lat":52.202733,"lng":20.950999},{"n":"9711","name":"Puławska – Pelikanów","lat":52.12293,"lng":21.01854},{"n":"9712","name":"Puławska – Karmazynowa ","lat":52.111877,"lng":21.01887},{"n":"9714","name":"Al.KEN – Płaskowickiej","lat":52.14447,"lng":21.052094},{"n":"9713","name":"Rembrandta – Miedza ","lat":52.280625,"lng":21.049645},{"n":"9715","name":"Aleja Wilanowska - Sobieskiego","lat":52.170234,"lng":21.068462},{"n":"9716","name":"Ursus Ratusz","lat":52.200496,"lng":20.893806},{"n":"9717","name":"Giserska - Habicha","lat":52.202161,"lng":20.883169},{"n":"9718","name":"EkoPark - Warszawska","lat":52.200323,"lng":20.874611},{"n":"9719","name":"PKP Gołąbki ","lat":52.208074,"lng":20.86491},{"n":"9720","name":"Warszawska - Hermana","lat":52.194985,"lng":20.862216},{"n":"6415","name":"City Point Targówek","lat":52.261518,"lng":21.08448},{"n":"9721","name":"al. Rzeczypospolitej - Oś Królewska","lat":52.16453,"lng":21.07056},{"n":"9722","name":"Wał Zawadowski - Zaściankowa","lat":52.17096,"lng":21.122148},{"n":"9723","name":"Drewny - Korbońskiego","lat":52.131222,"lng":21.098231},{"n":"9724","name":"WKD Raków","lat":52.194452,"lng":20.935516},{"n":"9725","name":"Ostródzka- Hemara","lat":52.326732,"lng":21.048469},{"n":"9726","name":"Solec – Al. 3 Maja","lat":52.234651,"lng":21.034109},{"n":"9727","name":"Sobieskiego – Bonifacego","lat":52.181743,"lng":21.056354},{"n":"6456","name":"Muzeum Woli – ”Bez Trzymanki”","lat":52.22756,"lng":20.989702}];
+    stations = raw.map(s => ({ number: s.n, name: s.name, lat: s.lat, lng: s.lng }));
+    loadError = false;
+  }
+
+  loadStations();  // synchronous now
+
+  // --- Search ---
+  const searchInput = document.getElementById('searchInput');
+  const navBtn      = document.getElementById('navBtn');
+  const resultPill  = document.getElementById('resultPill');
+
+  let currentStation = null;
+
+  // Limit to 4 digits
+  searchInput.addEventListener('input', () => {
+    let val = searchInput.value.replace(/\D/g,'').slice(0,4);
+    if (searchInput.value !== val) searchInput.value = val;
+    handleSearch(val);
+  });
+
+  function handleSearch(val) {
+    if (!val) {
+      hidePill();
+      navBtn.classList.remove('active');
+      currentStation = null;
+      return;
+    }
+
+    if (loadError) {
+      showPill('Помилка завантаження даних', 'not-found');
+      return;
+    }
+
+    if (stations.length === 0) {
+      showPill('<span class="loading-dot">•</span><span class="loading-dot">•</span><span class="loading-dot">•</span>', '');
+      // retry once loaded
+      setTimeout(() => handleSearch(searchInput.value), 600);
+      return;
+    }
+
+    const found = stations.find(s => s.number === val);
+    if (found) {
+      currentStation = found;
+      navBtn.classList.add('active');
+      showPill(`${found.number} — ${found.name}`, '');
+    } else {
+      currentStation = null;
+      navBtn.classList.remove('active');
+      if (val.length === 4) {
+        showPill('Станцію не знайдено', 'not-found');
+      } else {
+        hidePill();
+      }
+    }
+  }
+
+  function showPill(html, extraClass) {
+    resultPill.innerHTML = html;
+    resultPill.className = 'result-pill visible ' + extraClass;
+  }
+  function hidePill() {
+    resultPill.classList.remove('visible');
+    setTimeout(() => { resultPill.innerHTML = ''; resultPill.className = 'result-pill'; }, 250);
+  }
+
+  function navigate() {
+    if (!currentStation) return;
+    const { lat, lng, name } = currentStation;
+    // Opens Google Maps directions to the station from current location
+    const url = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&destination_place_id=&travelmode=walking`;
+    window.open(url, '_blank');
+  }
+
+  navBtn.addEventListener('click', navigate);
+  resultPill.addEventListener('click', navigate);
+
+  // Also allow Enter key
+  searchInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && currentStation) navigate();
+  });
+</script>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js');
+    });
+  }
+</script>
+</body>
+</html>

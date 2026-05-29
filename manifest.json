@@ -1,0 +1,24 @@
+{
+  "name": "Veturilo Navigator",
+  "short_name": "Veturilo",
+  "description": "Szybka nawigacja do stacji Veturilo w Warszawie",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#e8000a",
+  "theme_color": "#e8000a",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
